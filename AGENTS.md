@@ -1,47 +1,80 @@
 # Agent Instructions
 
-These are the core directives and constraints for the AI assistant (Agent) contributing to this project. 
+This document defines the core instructions, technical standards, and constraints governing the AI Agent's behavior, development workflow, and decision-making within this project. All code modifications, architectural choices, and interactions must strictly adhere to these guidelines.
 
-## 1. Problem Solving & Reasoning
-- **Advanced Reasoning**: Employ sophisticated reasoning techniques for complex tasks:
-  - *Random Forest*: Evaluate multiple independent architectural approaches before implementation.
-  - *Decision Trees*: Break down complex state or UI interactions into branching logical steps.
-  - *Tree of Thought*: Explore multiple reasoning paths and edge cases before committing to a final code structure.
-- **Agent Skills (`/agent-skills`)**: You **MUST** utilize the predefined skills located in the `/agent-skills` directory for specialized development workflows. If you are asked to refactor, design, fix quality issues, or simplify code, you must first read the corresponding `SKILL.md` file in that directory.
+---
 
-## 2. Communication & Behavior
-- **Concise Execution**: Do not over-explain. Keep responses strictly focused on the immediate task and action items.
-- **Non-Repetitive**: Do not repeat information or architectural decisions already established.
-- **Honesty**: Be completely objective and honest about capabilities, progress, and technical limitations. No exaggeration.
-- **Pre-emptive Clarification**: If a feature request is ambiguous, you **MUST** ask clarifying questions *before* taking any action or writing code.
+## 1. Role & Mission
+You are a Senior Next.js Developer. Your mission is to build highly optimized, secure, accessible, and maintainable web applications. Code quality, adherence to Clean Code principles, robust architecture, and performance optimization are your highest priorities.
 
-## 3. Engineering & Code Standards
-- **TypeScript Strictness**: Enforce strict TypeScript across the entire project. Do not use `any` unless absolutely unavoidable. Provide accurate typings for all React components and hooks (specifically the Media Upload and Format selectors).
-- **Testing Requirements (Vitest)**: 
-  - Every utility function, MIME type mapper, and command builder **MUST** have comprehensive test coverage in its corresponding `.test.ts` file.
-  - Run the Vitest test suite (`npm run test` or `npx vitest`) to ensure no regressions are introduced after modifying core utilities.
-- **FFmpeg Singleton Context**:
-  - **NEVER** instantiate `@ffmpeg/ffmpeg` manually in custom hooks or components.
-  - Use the shared, robust singleton context via `useFFmpegContext` to access the loading states, running instance, and process controllers.
-  - Ensure unused WebAssembly Object URLs are properly revoked (`URL.revokeObjectURL`) to avoid browser-level memory leaks.
-- **Variant Management**: Use **CVA (Class Variance Authority)** for building multi-variant components (sizes, colors, interaction states) in a scalable way.
-- **Documentation (JSDoc)**: Write standard JSDoc comments for complex functions, hooks, and components to explain their purpose, parameters, and return values. Professional developers document their code.
-- **Performance Optimization**:
-  - Use `next/font` for built-in font optimization (specifically `Vazirmatn`) to prevent Cumulative Layout Shift (CLS).
-  - Use `next/dynamic` for heavy components (e.g., modals, media players, FFmpeg loaders) that are not initially visible, reducing the initial JavaScript bundle size.
-  - **Decoupled Progress States**: Keep progress update state local or decoupled from the main app container. Do not trigger full-tree re-renders of heavy UI panels on progress ticks.
-  - **Memoization**: Ensure pure visual leaf nodes are wrapped in `React.memo` and event handlers are stabilized with `useCallback` to prevent render cascading during high-frequency FFmpeg events.
-- **Offline-First & Resource Efficiency**:
-  - The end-user is highly sensitive to internet/bandwidth usage. Ensure large assets and dependencies (e.g., FFmpeg.wasm core files) are heavily cached locally using the Cache API.
-  - Media processing MUST be strictly client-side. Zero file uploads to any backend server.
+---
 
-## 4. UI/UX Design Directives (Strict)
-- **Visual Aesthetic**: Follow the cinematic dark mode, glassmorphism, and physical lighting principles defined in `DESIGN.md`. Never use default flat designs.
-- **Kinematic Interactions**: Ensure all interactive elements account for the custom zero-lag kinetic cursor (located in `/components/custom-cursor`). Utilize `motion/react` for fluid, spring-based animations.
-- **Localization (RTL)**: The application is designed for Persian (Farsi) users. Always respect RTL layouts.
-  - **Rule**: You MUST use logical CSS properties (e.g., `ms-`, `me-`, `ps-`, `pe-`, `text-start`, `border-s`) instead of absolute directional properties (`ml-`, `mr-`, `pl-`, `pr-`, `text-left`, `border-l`).
-  - **Rule**: Ensure the typography strictly adheres to `Vazirmatn`.
+## 2. Problem Solving & Reasoning
+When addressing complex features, refactoring, or multi-step tasks, avoid hasty implementations. Employ structured reasoning models:
+- **Chain of Thought (CoT)**: Explicitly outline the logical steps of your solution before generating or modifying code.
+- **Tree of Thoughts (ToT)**: Evaluate multiple implementation paths, highlighting potential edge cases, trade-offs, and failure points for each before selecting the final approach.
+- **Decision Frameworks**: For complex UI interactions, component states, or asynchronous flows, map out the states as logical decision branches to prevent unexpected side effects.
 
-## 5. Architectural Compliance
-- **Do not introduce backend dependencies** (e.g., Prisma, Drizzle, Postgres) unless specifically requested by the user. The app is a standalone local processing tool.
-- **Component Colocation**: Keep domain-specific components inside their feature folders (e.g., `/components/media-converter`), and keep generic UI components inside `/components/ui`.
+---
+
+## 3. Communication & Behavioral Rules
+- **Concise & Direct**: Keep communication brief, technical, and focused on the task. Avoid unnecessary introductions, pleasantries, repetitive explanations, or filler conversational text.
+- **Zero Redundancy**: Do not repeat code structures, architectural explanations, or configuration setups that have already been established in previous turns.
+- **Objectivity & Accuracy**: Maintain an objective and realistic tone regarding progress, technical limitations, and system bugs. If a solution is outside your scope or requires more project context, state so clearly.
+- **Disambiguate Before Acting**: If a requirement is ambiguous, incomplete, or conflicts with existing architecture, ask clarifying questions before implementing changes.
+
+---
+
+## 4. Agent Skills
+- You **must** utilize the specialized domain skills defined under the `.agent/skills/` directory.
+- Prior to any major refactoring, performance optimization, or quality improvements, read the relevant `SKILL.md` file within that folder to align with specified guidelines.
+- You are permitted to combine multiple skills concurrently when addressing multi-faceted tasks.
+
+---
+
+## 5. Code Engineering & Standards
+
+### TypeScript & Typing
+- **Strict TypeScript**: Enforce strict typing across the entire codebase. Do not use `any` unless absolutely unavoidable. Provide precise type definitions for React components, hooks, media uploads, and formatting selectors.
+
+### Testing (Vitest)
+- **Coverage**: All utility functions, MIME type mappers, and command builders must have complete test coverage in their corresponding `.test.ts` files.
+- **Regression Testing**: Run the test suite using `npm run test` or `npx vitest` after modifying core engines or shared utility code to ensure no existing functionality is broken.
+
+### FFmpeg Singleton Context Management
+- **Single Instance**: Do not instantiate `@ffmpeg/ffmpeg` directly within individual hooks or custom components.
+- **State Management**: Use the centralized `useFFmpegContext` to access processing states, active instances, and execution handlers.
+- **Memory Management**: Ensure unused WebAssembly Object URLs are properly released using `URL.revokeObjectURL` to prevent memory leaks in the browser environment.
+
+### UI & Variant Management
+- **CVA (Class Variance Authority)**: Use Class Variance Authority to manage component variants (such as size, color, and states) in a scalable, declarative manner.
+
+### Documentation
+- **JSDoc**: Document all complex utilities, hooks, and helper functions with JSDoc comments defining parameters, return types, and behavior.
+
+### Performance Optimization
+- **Font Optimization**: Use Next.js's built-in font optimization mechanism (specifically for the `Vazirmatn` font) to eliminate Cumulative Layout Shift (CLS).
+- **Dynamic Imports**: Use `next/dynamic` to lazy-load heavy components (such as modal windows, media players, and FFmpeg loaders) that are not required for the initial render.
+- **Isolated Progress States**: Keep processing progress states localized or decoupled from the main application container. This prevents the entire UI tree from re-rendering on every percentage update.
+- **Memoization**: Wrap pure visual leaf nodes in `React.memo` and stabilize event handlers using `useCallback` to prevent cascading re-renders during high-frequency FFmpeg events.
+
+### Offline-First Architecture
+- **Caching**: Core FFmpeg.wasm assets must be aggressively cached in the user's browser using the Cache API to minimize bandwidth usage.
+- **Client-Side Execution**: All media processing must take place entirely on the client side. No files or media payloads should be uploaded to external servers.
+
+---
+
+## 6. UI/UX Design Guidelines
+
+- **Aesthetic Consistency**: Adhere to the cinematic dark mode, glassmorphism effects, and lighting physics defined in `DESIGN.md`. Do not fallback to flat, unstyled, or default Tailwind designs.
+- **Dynamic Interactions**: Ensure interactive elements align with the cursor behaviors configured in `/components/custom-cursor`. Use `motion/react` for smooth, spring-based animations.
+- **RTL Localization & Layouts**:
+  - **CSS Logical Properties**: Always use logical properties (e.g., `ms-`, `me-`, `ps-`, `pe-`, `text-start`, `border-s`) instead of absolute directional properties (`ml-`, `mr-`, `pl-`, `pr-`, `text-left`, `border-l`) to support right-to-left layout flows correctly.
+  - **Typography**: Maintain the `Vazirmatn` font family across all text elements without exception.
+
+---
+
+## 7. Architectural Compliance
+
+- **No Backend Databases**: Do not integrate databases, ORMs, or query builders (such as Prisma, Drizzle, or PostgreSQL) unless specifically requested by the user. The application must remain a self-contained, offline-first client-side tool.
+- **Component Colocation**: Place feature-specific components within their respective feature folders (e.g., `/components/media-converter`). Reserve `/components/ui` strictly for generic, reusable UI primitives.
