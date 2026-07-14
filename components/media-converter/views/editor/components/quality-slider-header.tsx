@@ -1,5 +1,7 @@
 'use client';
 
+import { memo } from 'react';
+
 import { Sparkles, Sliders } from 'lucide-react';
 import { toPersianDigits } from '../helpers/quality-helpers';
 
@@ -10,7 +12,7 @@ interface QualitySliderHeaderProps {
   c: number;
 }
 
-export function QualitySliderHeader({
+export const QualitySliderHeader = memo(function QualitySliderHeader({
   compressionColorClass,
   compressionLabel,
   mobileLabel,
@@ -44,4 +46,4 @@ export function QualitySliderHeader({
       </div>
     </div>
   );
-}
+});

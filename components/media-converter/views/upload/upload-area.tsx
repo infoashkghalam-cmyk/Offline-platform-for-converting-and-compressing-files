@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { Upload, Video, Music, Image as ImageIcon } from 'lucide-react';
-import { RefObject } from 'react';
+import { memo, RefObject, useMemo } from 'react';
 import { MediaType } from '../../core/types';
 import { ValidationLoading, ValidationErrorView, UploadPlaceholder } from './upload-views';
 
@@ -14,7 +14,7 @@ interface UploadAreaProps {
   setValidationError?: (err: string | null) => void;
 }
 
-export function UploadArea({ 
+export const UploadArea = memo(function UploadArea({
   activeSection,
   fileInputRef, 
   handleDrop, 
@@ -24,7 +24,7 @@ export function UploadArea({
   setValidationError
 }: UploadAreaProps) {
   
-  const getSectionInfo = () => {
+  const info = useMemo(() => {
     switch (activeSection) {
       case 'video':
         return {
@@ -59,9 +59,7 @@ export function UploadArea({
           color: 'bg-zinc-800 text-zinc-400'
         };
     }
-  };
-
-  const info = getSectionInfo();
+  }, [activeSection]);
 
   return (
     <motion.div
@@ -93,4 +91,4 @@ export function UploadArea({
       />
     </motion.div>
   );
-}
+});

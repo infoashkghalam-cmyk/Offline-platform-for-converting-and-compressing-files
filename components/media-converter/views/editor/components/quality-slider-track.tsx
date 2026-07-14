@@ -1,12 +1,14 @@
 'use client';
 
+import { memo } from 'react';
+
 interface QualitySliderTrackProps {
   c: number;
   dynamicColor: string;
   handleChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
-export function QualitySliderTrack({
+export const QualitySliderTrack = memo(function QualitySliderTrack({
   c,
   dynamicColor,
   handleChange,
@@ -42,4 +44,4 @@ export function QualitySliderTrack({
       </div>
     </div>
   );
-}
+});

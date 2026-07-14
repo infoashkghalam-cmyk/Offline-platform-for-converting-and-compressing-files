@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -8,7 +9,7 @@ interface ConversionErrorCardProps {
   handleConvert: () => void;
 }
 
-export function ConversionErrorCard({
+export const ConversionErrorCard = memo(function ConversionErrorCard({
   engineError,
   conversionError,
   setConversionError,
@@ -68,4 +69,4 @@ export function ConversionErrorCard({
   }
 
   return null;
-}
+});

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AlertCircle } from 'lucide-react';
 import { FileDetails } from '../../core/types';
@@ -10,7 +11,7 @@ import { AudioBitrateSlider } from '../editor/audio-bitrate-slider';
 import { HardwareConfig } from '../editor/hardware-config';
 import { ConversionProgress } from '../editor/conversion-progress';
 
-export function EditorPanel({
+export const EditorPanel = memo(function EditorPanel({
   activeFile, targetFormat, setTargetFormat, targetQuality, setTargetQuality,
   isFormatOnly, setIsFormatOnly, isConverting, isLoadingEngine, engineError = null, isDone,
   convertedUrl, convertedSize, convertedSizeBytes, handleConvert, resetState,
@@ -87,5 +88,5 @@ export function EditorPanel({
       />
     </motion.div>
   );
-}
+});
 

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'motion/react';
 import { ArrowDownToLine, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ interface ConversionSuccessCardProps {
   targetFormat: string;
 }
 
-export function ConversionSuccessCard({
+export const ConversionSuccessCard = memo(function ConversionSuccessCard({
   convertedUrl,
   convertedSize,
   convertedSizeBytes,
@@ -51,4 +52,4 @@ export function ConversionSuccessCard({
       </motion.a>
     </div>
   );
-}
+});

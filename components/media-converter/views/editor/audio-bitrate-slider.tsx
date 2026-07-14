@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'motion/react';
 import { AUDIO_BITRATES } from '../../core/constants';
 
@@ -8,7 +9,7 @@ interface AudioBitrateSliderProps {
   isDone: boolean;
 }
 
-export function AudioBitrateSlider({
+export const AudioBitrateSlider = memo(function AudioBitrateSlider({
   targetQuality,
   setTargetQuality,
   isConverting,
@@ -57,4 +58,4 @@ export function AudioBitrateSlider({
       </motion.p>
     </div>
   );
-}
+});
