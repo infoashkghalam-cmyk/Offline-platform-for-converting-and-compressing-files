@@ -8,6 +8,3 @@ coverage/
 *.tsbuildinfo
 .next/
 *.cache
-
-.agents/
-.agent-skills/
