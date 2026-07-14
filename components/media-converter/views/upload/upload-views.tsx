@@ -16,8 +16,16 @@ interface UploadPlaceholderProps {
 export function UploadPlaceholder({ info, fileInputRef, handleDrop }: UploadPlaceholderProps) {
   return (
     <div 
-      className="w-full max-w-md aspect-video border border-dashed border-white/10 bg-gradient-to-br from-white/[0.02] to-transparent rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:border-white/25 hover:from-white/[0.06] hover:to-transparent hover:shadow-[0_12px_40px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.03)] backdrop-blur-xl transition-all duration-500 group mb-6 relative overflow-hidden"
+      role="button"
+      tabIndex={0}
+      className="w-full max-w-md aspect-video border border-dashed focus-visible:ring-2 focus-visible:ring-white/20 focus-visible:outline-none  border-white/10 bg-gradient-to-br from-white/[0.02] to-transparent rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:border-white/25 hover:from-white/[0.06] hover:to-transparent hover:shadow-[0_12px_40px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.03)] backdrop-blur-xl transition-all duration-500 group mb-6 relative overflow-hidden"
       onClick={() => fileInputRef.current?.click()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInputRef.current?.click();
+        }
+      }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
     >
