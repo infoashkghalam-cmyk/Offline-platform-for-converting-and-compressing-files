@@ -1,5 +1,7 @@
 'use client';
 
+import { memo, useCallback } from 'react';
+
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   getSmoothColor, 
@@ -15,7 +17,7 @@ interface VideoImageQualitySliderProps {
   isDone: boolean;
 }
 
-export function VideoImageQualitySlider({
+export const VideoImageQualitySlider = memo(function VideoImageQualitySlider({
   targetQuality,
   setTargetQuality,
 }: VideoImageQualitySliderProps) {
@@ -47,12 +49,12 @@ export function VideoImageQualitySlider({
   const dynamicColor = getSmoothColor(c);
   const glowColor = dynamicColor.replace('rgb', 'rgba').replace(')', ', 0.12)');
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const sliderVal = parseInt(e.target.value, 10);
     // map compression back to quality: Q = 101 - C
     const qualityVal = 101 - sliderVal;
     setTargetQuality(qualityVal.toString());
-  };
+  }, [setTargetQuality]);
 
   return (
     <div 
@@ -96,4 +98,4 @@ export function VideoImageQualitySlider({
       </div>
     </div>
   );
-}
+});

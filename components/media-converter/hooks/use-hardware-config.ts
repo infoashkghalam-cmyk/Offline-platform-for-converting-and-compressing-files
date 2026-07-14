@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 
 export type HardwareMode = 'auto' | 'max' | 'low' | 'manual';
 
@@ -66,12 +66,14 @@ export function useHardwareConfig() {
     }
   };
 
-  return {
+  const activeThreads = getActiveThreads();
+
+  return useMemo(() => ({
     mode,
     changeMode,
     manualThreads,
     changeThreads,
     maxConcurrency,
-    activeThreads: getActiveThreads(),
-  };
+    activeThreads,
+  }), [mode, changeMode, manualThreads, changeThreads, maxConcurrency, activeThreads]);
 }

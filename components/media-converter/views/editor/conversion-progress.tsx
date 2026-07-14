@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'motion/react';
 import { TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,7 @@ import { useFFmpegProgress } from '../../hooks/use-ffmpeg';
 import { ConversionErrorCard } from './components/conversion-error-card';
 import { ConversionSuccessCard } from './components/conversion-success-card';
 
-export function ConversionProgress({
+export const ConversionProgress = memo(function ConversionProgress({
   isConverting, isDone, isLoadingEngine, engineError = null, conversionError = null, setConversionError, convertedUrl,
   convertedSize, convertedSizeBytes, activeFile, targetFormat, handleConvert,
 }: {
@@ -69,4 +70,4 @@ export function ConversionProgress({
       )}
     </div>
   );
-}
+});
