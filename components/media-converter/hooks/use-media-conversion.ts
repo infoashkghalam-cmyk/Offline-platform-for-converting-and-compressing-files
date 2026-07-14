@@ -54,7 +54,7 @@ export function useMediaConversion() {
       setIsDone(true);
     } catch (error: any) {
       console.error(error);
-      if (!loader.engineError) {
+      if (loader.ffmpegRef.current?.loaded) {
         setConversionError(error?.message || 'خطا در تبدیل فایل! لطفاً تنظیمات کیفیت را تغییر دهید و دوباره تلاش کنید.');
       }
     } finally {

@@ -80,8 +80,10 @@ export function FFmpegProvider({ children }: { children: ReactNode }) {
       let coreURL: string | null = null;
       let wasmURL: string | null = null;
       try {
-        coreURL = await fetchWithCache(`${baseURL}/ffmpeg-core.js`, 'text/javascript');
-        wasmURL = await fetchWithCache(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm');
+        [coreURL, wasmURL] = await Promise.all([
+          fetchWithCache(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+          fetchWithCache(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm')
+        ]);
         await ffmpeg.load({
           coreURL,
           wasmURL,

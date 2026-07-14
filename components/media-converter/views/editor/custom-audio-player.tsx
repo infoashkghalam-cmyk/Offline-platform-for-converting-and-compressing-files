@@ -27,8 +27,14 @@ export function CustomAudioPlayer({ src }: { src: string }) {
 
   const handleTimeUpdate = () => {
     if (audioRef.current) {
-      setCurrentTime(audioRef.current.currentTime);
-      setProgress((audioRef.current.currentTime / audioRef.current.duration) * 100);
+      const cur = audioRef.current.currentTime || 0;
+      const dur = audioRef.current.duration || 0;
+      setCurrentTime(cur);
+      if (dur > 0 && !isNaN(dur)) {
+        setProgress(Math.max(0, Math.min(100, (cur / dur) * 100)));
+      } else {
+        setProgress(0);
+      }
     }
   };
 
