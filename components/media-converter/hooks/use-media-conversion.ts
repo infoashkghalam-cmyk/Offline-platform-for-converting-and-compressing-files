@@ -52,10 +52,11 @@ export function useMediaConversion() {
       setConvertedSizeBytes(result.sizeBytes);
       setConvertedUrl(result.url);
       setIsDone(true);
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
       if (loader.ffmpegRef.current?.loaded) {
-        setConversionError(error?.message || 'خطا در تبدیل فایل! لطفاً تنظیمات کیفیت را تغییر دهید و دوباره تلاش کنید.');
+        const errorMessage = error instanceof Error ? error.message : undefined;
+        setConversionError(errorMessage || 'خطا در تبدیل فایل! لطفاً تنظیمات کیفیت را تغییر دهید و دوباره تلاش کنید.');
       }
     } finally {
       setIsConverting(false);
