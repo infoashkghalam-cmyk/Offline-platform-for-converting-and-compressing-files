@@ -1,0 +1,11 @@
+{
+    "schema_version": 2,
+    "commit": "0fe89e16dff11b5cba0ecfc7ebd4a092de452cfb",
+    "indexed_at": "2026-07-14T06:23:08Z",
+    "project": "C-Users-KAVEH-Desktop-Offline-platform-for-converting-and-compressing-files",
+    "nodes": 1017,
+    "edges": 1333,
+    "original_size": 2949120,
+    "compressed_size": 381043,
+    "compression_level": 9
+}

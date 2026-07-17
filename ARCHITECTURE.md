@@ -1,65 +1,260 @@
 # System Architecture
 
-This document outlines the architectural decisions, structural patterns, and data flow of the Media Converter application.
+This document outlines the architectural decisions, structural patterns, and data flow of the Media Converter & Compressor platform.
+
+---
 
 ## 1. High-Level Architecture
 
-The application is built on **Next.js 15 (App Router)** and **React 19**, functioning almost entirely as a **Client-Side Single Page Application (SPA)** wrapped within the Next.js framework. 
+The application is built on **Next.js 15 (App Router)** and **React 19**, functioning almost entirely as a **Client-Side Single Page Application (SPA)** wrapped within the Next.js framework.
 
-The core architectural mandate is **Privacy-First & Offline-First**. No media files are ever transmitted to a backend server. All video, audio, and image transformations are processed securely on the user's local machine via WebAssembly.
+The core architectural mandate is **Privacy-First & Offline-First**. No media files are ever transmitted to a backend server. All video, audio, and image transformations are processed securely on the user's local machine via **WebAssembly (FFmpeg.wasm)**.
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                        Browser (Client Only)                        │
+│                                                                     │
+│  ┌─────────────────┐    ┌──────────────────┐    ┌───────────────┐  │
+│  │   Next.js App   │    │  FFmpeg.wasm Core │    │  Service      │  │
+│  │   (App Router)  │───▶│  (Web Worker /   │    │  Worker (SW)  │  │
+│  │   React 19 UI   │    │  SharedArrayBuf) │    │  Cache API    │  │
+│  └─────────────────┘    └──────────────────┘    └───────────────┘  │
+│          │                       │                      │           │
+│          ▼                       ▼                      ▼           │
+│   ┌─────────────┐      ┌──────────────────┐   ┌─────────────────┐  │
+│   │  React Tree │      │  MEMFS (virtual  │   │  Cached WASM    │  │
+│   │  motion/    │      │  filesystem)     │   │  Binaries       │  │
+│   │  react)     │      └──────────────────┘   └─────────────────┘  │
+│   └─────────────┘                                                   │
+└─────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
-## 2. Core Subsystems
+## 2. Directory Structure
+
+```
+.
+├── app/                          # Next.js App Router
+│   ├── components/               # App-level components (icon-design)
+│   ├── styles/                   # Global CSS layers
+│   │   ├── base-layer.css        # Tailwind base overrides
+│   │   ├── shadcn-theme.css      # Shadcn UI theme tokens
+│   │   └── shadcn-vars.css       # CSS custom properties
+│   ├── globals.css               # Entry CSS (imports styles/)
+│   ├── layout.tsx                # Root layout (RTL, fonts, providers)
+│   ├── page.tsx                  # Main converter page
+│   ├── manifest.ts               # PWA manifest
+│   ├── icon.tsx                  # App icon generation
+│   ├── not-found.tsx             # 404 page
+│   └── offline/page.tsx          # Offline fallback page (PWA)
+│
+├── components/
+│   ├── media-converter/          # Core feature module
+│   │   ├── core/
+│   │   │   ├── constants.ts      # Format lists, quality maps, MIME maps
+│   │   │   ├── types.ts          # Shared TypeScript types & interfaces
+│   │   │   ├── utils.ts          # Shared utilities (formatFileSize, etc.)
+│   │   │   ├── utils.test.ts     # Vitest unit tests
+│   │   │   └── utils/            # Sub-utilities (ffmpeg-args/, file-validation/)
+│   │   ├── hooks/
+│   │   │   ├── use-ffmpeg-context.ts       # Singleton FFmpeg instance
+│   │   │   ├── use-ffmpeg.ts               # FFmpeg initialization
+│   │   │   ├── use-ffmpeg-progress.ts      # Decoupled progress state
+│   │   │   ├── use-media-conversion.ts     # Orchestration hook
+│   │   │   ├── use-media-conversion-runner.ts  # FFmpeg exec runner
+│   │   │   ├── use-media-file.ts           # File metadata & type detection
+│   │   │   ├── use-media-file-urls.ts      # Object URL lifecycle
+│   │   │   └── use-hardware-config.ts      # HW acceleration config
+│   │   ├── views/
+│   │   │   ├── upload/           # Drop zone / upload area
+│   │   │   ├── panels/           # Format & quality selectors
+│   │   │   └── editor/           # Output panel, audio player, error/success cards
+│   │   └── index.tsx             # Public API (MediaConverter component)
+│   │
+│   ├── custom-cursor/            # Kinematic cursor system
+│   │   ├── components/cursor-svg.tsx
+│   │   └── hooks/
+│   │       ├── use-cursor-state.ts
+│   │       ├── use-cursor-listeners.ts
+│   │       └── utils/cursor-detection.ts
+│   │
+│   ├── cookie-consent/           # GDPR consent module
+│   │   ├── components/           # Banner, modal, trigger button
+│   │   ├── hooks/use-cookie-consent.ts
+│   │   └── utils/cookie-utils.ts
+│   │
+│   ├── ui/                       # Generic UI primitives (Shadcn-based)
+│   │   ├── button.tsx
+│   │   ├── button-variants.ts    # CVA variant definitions
+│   │   ├── card/                 # Card, CardContent
+│   │   └── progress.tsx
+│   │
+│   ├── pwa-register.tsx          # Service Worker registration
+│   └── smooth-scroll-provider.tsx  # Lenis smooth scroll wrapper
+│
+├── hooks/                        # Shared React hooks
+├── lib/
+│   └── utils.ts                  # cn() utility (clsx + tailwind-merge)
+│
+├── public/
+│   ├── sw.js                     # Service Worker entry
+│   ├── sw-constants.js           # SW cache name constants
+│   └── sw-handlers.js            # SW fetch/install/activate handlers
+│
+├── .agents/skills/               # AI agent skill definitions
+├── plans/                        # Historical implementation plan archive
+├── AGENTS.md                     # AI agent behavioral guidelines
+├── ARCHITECTURE.md               # This document
+├── DESIGN.md                     # UI/UX design system
+└── README.md                     # Project overview
+```
+
+---
+
+## 3. Core Subsystems
 
 ### A. Media Processing Pipeline (`@ffmpeg/ffmpeg`)
-The application utilizes FFmpeg compiled to WebAssembly.
-- **Shared Singleton FFmpeg Context (`use-ffmpeg-context.ts`)**: Initializes and keeps a single active FFmpeg instance alive. This context guards against concurrent reload races, exposes standard loaded states, and provides resource leak protection by automatically revoking unused WebAssembly URLs (`URL.revokeObjectURL`).
-- **Conversion Engine (`use-media-conversion-runner.ts` / `use-media-conversion.ts`)**: Pulls standard `File` blobs and parses configuration selections (format, quality, bitrate) into optimized, sanitized FFmpeg command-line arguments.
-- **Safe Filename Sanitization**: Filenames are strictly sanitized before writing into FFmpeg's virtual filesystem (MEMFS) to ensure shell-injection protection and filename compatibility.
-- **PNG Transparency Flattening**: Special translation rules flatten alpha channels of transparent `.png` files onto a solid background during `.jpg` encoding to avoid conversion failure or dark backgrounds.
-- **Thread Management**: FFmpeg runs in Web Workers (multi-threaded build) to prevent blocking the main UI thread during heavy video encoding tasks.
+
+FFmpeg compiled to WebAssembly is the heart of the platform.
+
+| File | Responsibility |
+|---|---|
+| `use-ffmpeg.ts` | Loads FFmpeg WASM binaries (multi-thread build with SharedArrayBuffer) |
+| `use-ffmpeg-context.ts` | Singleton context — prevents concurrent reload races, exposes state |
+| `use-media-conversion-runner.ts` | Writes file to MEMFS, builds args, executes FFmpeg, reads output |
+| `use-media-conversion.ts` | Orchestration layer — ties file, config, and runner hooks together |
+| `core/utils/ffmpeg-args/` | Pure arg builders: `buildVideoEncodeArgs`, `buildAudioEncodeArgs`, `buildImageArgs`, `buildFallbackFFmpegArgs` |
+
+**Key invariants:**
+- A single FFmpeg instance is shared application-wide via `useFFmpegContext`.
+- Filenames written to MEMFS are strictly sanitized (shell-injection protection).
+- PNG alpha channels are flattened to solid background before JPG encoding.
+- FFmpeg runs in a **Web Worker** (multi-threaded build) — the main thread is never blocked.
+- Unused WASM Object URLs are released via `URL.revokeObjectURL` after load.
 
 ### B. Optimized Rendering & State Architecture
-- **Decoupled Progress States (`use-ffmpeg-progress.ts`)**: To prevent high-frequency progress updates from triggering full-tree React re-renders on every percent increment, the conversion progress state is decoupled from the main parent panel. Updates bypass top-level layout components to render only local progress bars and indicators.
-- **Stable References & Memoization**: Pure visual leaf components are fully wrapped in `React.memo` and event handlers are stabilized with `useCallback` to maintain peak interactive responsiveness (60FPS) while video transcoding runs.
 
-### C. UI & Component Architecture
-The UI follows a modular design pattern, deeply integrated with Tailwind CSS v4 and `cva` for variant management.
-- **`components/ui/`**: Base components (buttons, cards, progress bars) styled for the project's unique "Cinematic Dark Mode" and physics-based lighting.
-- **`components/media-converter/`**: Feature-specific components (Upload Area, Format Selector, Hardware Config). Presentation layer is strictly separated from low-level WebAssembly runner hooks.
+High-frequency FFmpeg progress events (potentially 60+/sec) must not cause UI jank:
 
-### D. Kinematic Cursor System
-A specialized global cursor (`components/custom-cursor/`) replaces the OS default cursor on fine-pointer devices.
-- Built using `motion/react` (`useSpring`, `useVelocity`).
-- Injects 60FPS fluid motion independent of React's render cycle where possible to guarantee zero-lag tracking.
-- Contextually morphs by querying the DOM or React contexts for hovered element types (e.g., text nodes vs. interactive buttons).
+- **`use-ffmpeg-progress.ts`**: Progress state lives in a decoupled leaf node, never in the parent converter panel. Only the progress bar and percentage label re-render on each tick.
+- **`React.memo`**: All pure visual leaf components are memoized.
+- **`useCallback`**: All event handlers passed as props are stabilized to prevent cascade re-renders.
+
+### C. PWA & Offline-First Architecture
+
+| File | Responsibility |
+|---|---|
+| `public/sw.js` | Service Worker entry point |
+| `public/sw-constants.js` | Cache name definitions (`WASM_CACHE`, `STATIC_CACHE`, etc.) |
+| `public/sw-handlers.js` | Install, activate, fetch event handlers |
+| `components/pwa-register.tsx` | SW registration on the client (`navigator.serviceWorker.register`) |
+| `app/offline/page.tsx` | Offline fallback page served when network is unavailable |
+| `app/manifest.ts` | Web App Manifest for PWA install prompt |
+
+FFmpeg WASM core binaries are intercepted on first load and permanently stored in Cache Storage. Subsequent sessions run fully offline.
+
+### D. UI & Component Architecture
+
+Tailwind CSS v4 + CVA for variant management:
+
+- **`components/ui/`**: Generic primitives (`Button`, `Card`, `Progress`) styled for the "Cinematic Dark Mode" aesthetic.
+- **`components/media-converter/views/`**: Feature UI — strictly presentation only. All business logic lives in `hooks/`.
+- **`app/styles/`**: Three CSS layers — `base-layer.css` (Tailwind resets), `shadcn-theme.css` (component theming), `shadcn-vars.css` (CSS custom properties).
+
+### E. Kinematic Cursor System (`components/custom-cursor/`)
+
+Replaces the OS cursor on non-touch devices:
+
+- `use-cursor-state.ts` — spring physics state (`useSpring`, `useVelocity` from `motion/react`)
+- `use-cursor-listeners.ts` — DOM event listeners (mousemove, mousedown, mouseup)
+- `cursor-detection.ts` — `isTouchDevice()`, `checkClickable()`, `checkHoveringText()`
+- `cursor-svg.tsx` — The SVG cursor shape with 3D tilt transforms
+
+### F. Cookie Consent (`components/cookie-consent/`)
+
+Self-contained GDPR compliance module:
+
+- `CookieBanner` — floating bottom bar for initial consent
+- `CookieSettingsModal` — granular preference dialog
+- `CookieTriggerBtn` — reopens the settings modal
+- `useCookieConsent` — state, persistence, handlers
+- `cookie-utils.ts` — `setCookie`/`getCookie` primitives
 
 ---
 
-## 3. Data Flow (Conversion Lifecycle)
+## 4. Data Flow (Conversion Lifecycle)
 
-1. **Input**: User drops a file into `<UploadArea />`.
-2. **Metadata Extraction**: File object is parsed, mime-type identified, and mapped to internal `MediaType` (audio, video, image) inside `use-media-file.ts`.
-3. **Configuration**: User interacts with `<FormatSelector />` and `<QualitySelector />`. State is held in the local parent component or context.
-4. **Execution**: Upon clicking "Convert", the shared FFmpeg singleton writes the sanitized file to MEMFS, executes the command, and streams progress updates locally.
-5. **Output**: The output file is read from MEMFS, converted back into a blob with a standardized output MIME type, and presented to the user via a downloadable Object URL.
+```
+User drops file
+      │
+      ▼
+<UploadArea /> ──▶ useMediaFile (mime detection, MediaType classification)
+      │
+      ▼
+<FormatSelector /> + <QualitySelector /> ──▶ local state
+      │
+      ▼
+"Convert" click ──▶ useMediaConversion
+      │
+      ├──▶ sanitize filename
+      ├──▶ ffmpeg.writeFile(name, ArrayBuffer)  [MEMFS]
+      ├──▶ buildFFmpegArgs(format, quality, mediaType)
+      ├──▶ ffmpeg.exec(args)  [Web Worker]
+      │         │
+      │         └──▶ useFFmpegProgress ──▶ <ProgressBar /> (isolated re-render)
+      │
+      ▼
+ffmpeg.readFile(outputName)
+      │
+      ▼
+Blob ──▶ Object URL ──▶ <ConversionSuccessCard /> ──▶ User downloads
+```
 
 ---
 
-## 4. Testing Infrastructure (Vitest)
-A rigorous client-side testing baseline is established using **Vitest**:
-- **Verification Commands**: Unit tests are executed via `npm run test` or `npx vitest`.
-- **Target Boundaries**: Core utilities under `core/utils/` (such as MIME mappers, filename sanitization, file validators, and complex FFmpeg argument builders) are fully unit-tested to guarantee zero regressions.
+## 5. Network & HTTP Headers
+
+FFmpeg's multi-threaded WASM build requires `SharedArrayBuffer`, which mandates strict COOP/COEP headers:
+
+```http
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
+
+These are applied globally in `next.config.ts`. **Do not remove them.**
+
+The only server route is `GET /sw.js` (the Service Worker file, served as a static asset).
 
 ---
 
-## 5. Asset Delivery & Caching Strategy
-- **FFmpeg WASM Binaries**: Loaded from unpkg/CDN on initial visit, then intercepted and permanently cached locally in the browser's Cache Storage via Service Workers to support fully offline conversions.
-- **Fonts**: `Vazirmatn` is loaded via `next/font/google` at build time to prevent Cumulative Layout Shift (CLS) and ensure instant RTL rendering.
-- **Styles**: Tailwind v4 is integrated natively via PostCSS. Global CSS handles custom layers (`base-layer.css`, `shadcn-theme.css`, `shadcn-vars.css`).
+## 6. Testing Infrastructure (Vitest)
+
+| Scope | Location | What's tested |
+|---|---|---|
+| FFmpeg arg builders | `core/utils/ffmpeg-args/*.test.ts` | Correct CLI args per format/quality |
+| File validation | `core/utils/file-validation.test.ts` | MIME type mapping, size limits |
+| Shared utilities | `core/utils.test.ts` | `formatFileSize`, filename sanitization |
+
+Run with: `npm run test` or `npx vitest`
 
 ---
 
-## 6. Extensibility (Agent Skills)
-The project includes an `agent-skills/` directory. This is an architectural choice for **AI-assisted development**. It defines workflows, quality checks (Knip, ESLint), and UI engineering bounds so that LLM agents interacting with the codebase maintain strict architectural compliance without human intervention.
+## 7. Key Dependency Rationale
+
+| Package | Why |
+|---|---|
+| `@ffmpeg/ffmpeg` + `@ffmpeg/util` | Client-side media processing via WASM |
+| `motion` (Framer Motion) | Spring physics for cursor, UI transitions |
+| `class-variance-authority` | Type-safe component variant management |
+| `@base-ui/react` | Headless accessible primitives (Radix alternative) |
+| `lenis` | Smooth scroll provider |
+| `clsx` + `tailwind-merge` | Safe Tailwind class composition (`cn()`) |
+| `lucide-react` | Icon set |
+| `vitest` | Unit testing (Vite-native, fast, browser-compatible) |
+
+---
+
+## 8. Extensibility (Agent Skills)
+
+The `.agents/skills/` directory contains AI-assisted development workflows. This is an architectural choice for **AI-pair-programming compliance** — skills define quality checks (Knip, ESLint, code-review), UI engineering constraints, and refactoring patterns so that LLM agents maintain architectural compliance autonomously.
