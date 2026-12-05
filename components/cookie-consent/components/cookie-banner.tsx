@@ -33,8 +33,8 @@ export function CookieBanner({
       transition={{ type: 'spring', damping: 25, stiffness: 200 }}
       onPointerMove={handlePointerMove}
       style={{
-        ['--pointer-x' as any]: `${mousePosition.x}px`,
-        ['--pointer-y' as any]: `${mousePosition.y}px`,
+          '--pointer-x': `${mousePosition.x}px`,
+          '--pointer-y': `${mousePosition.y}px`,
       } as React.CSSProperties}
       className="fixed bottom-4 left-4 right-4 md:left-6 md:right-auto md:max-w-md z-50 rounded-2xl bg-gradient-to-br from-zinc-900/90 to-zinc-950/90 border border-white/10 backdrop-blur-2xl shadow-[0_24px_64px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.05)] overflow-hidden"
       dir="rtl"
